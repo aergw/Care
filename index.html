@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>关心语录弹窗</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FF6B6B',
+                        secondary: '#4ECDC4',
+                        tertiary: '#FFE66D',
+                        quaternary: '#1A535C',
+                        light: '#F7FFF7',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 3s infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .popup-shadow {
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            }
+            .popup-transition {
+                transition: all 0.3s ease-in-out;
+            }
+            .popup-hover:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            }
+            .glass-effect {
+                background: rgba(255, 255, 255, 0.7);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+            }
+        }
+    </style>
+    <style>
+        body {
+            overflow: hidden;
+            background-color: #f8f9fa;
+        }
+        
+        .popup {
+            position: absolute;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            z-index: 1000;
+            animation: fadeIn 0.5s ease-out;
+            max-width: 250px;
+            word-break: break-word;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        .popup-close {
+            position: absolute;
+            top: 0.25rem;
+            right: 0.25rem;
+            font-size: 0.75rem;
+            opacity: 0.7;
+        }
+        
+        .popup-close:hover {
+            opacity: 1;
+        }
+        
+        .popup-content {
+            padding-right: 1rem;
+        }
+        
+        .popup-icon {
+            margin-right: 0.5rem;
+            vertical-align: middle;
+        }
+        
+        .settings-panel {
+            position: fixed;
+            bottom: 1rem;
+            right: 1rem;
+            z-index: 2000;
+        }
+        
+        .settings-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #FF6B6B;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .settings-button:hover {
+            transform: scale(1.1);
+        }
+        
+        .settings-menu {
+            position: absolute;
+            bottom: 50px;
+            right: 0;
+            background-color: white;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+            display: none;
+            min-width: 200px;
+        }
+        
+        .settings-menu.active {
+            display: block;
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        .settings-item {
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .settings-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .slider {
+            width: 100px;
+        }
+        
+        .color-option {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        
+        .color-option:hover {
+            transform: scale(1.2);
+        }
+        
+        .color-option.active {
+            border: 2px solid #333;
+        }
+        
+        .stats-panel {
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            background-color: white;
+            border-radius: 0.5rem;
+            padding: 0.5rem 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 2000;
+            font-size: 0.875rem;
+        }
+        
+        .reset-button {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            background-color: #FF6B6B;
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 2000;
+            transition: all 0.3s ease;
+        }
+        
+        .reset-button:hover {
+            background-color: #ff4949;
+        }
+    </style>
+</head>
+<body>
+    <!-- <div class="stats-panel">
+        <div>弹窗总数: <span id="total-popups">0</span></div>
+        <div>当前弹窗: <span id="active-popups">0</span></div>
+    </div> -->
+    
+    <button class="reset-button" id="reset-button">
+        <i class="fa fa-refresh mr-1"></i> 再来一次
+    </button>
+    
+    <div class="settings-panel">
+        <div class="settings-button" id="settings-button">
+            <i class="fa fa-cog"></i>
+        </div>
+        <div class="settings-menu" id="settings-menu">
+            <div class="settings-item">
+                <span>弹窗速度</span>
+                <input type="range" min="100" max="3000" value="1000" class="slider" id="speed-slider">
+                <span id="speed-value">1秒</span>
+            </div>
+            <div class="settings-item">
+                <span>弹窗颜色</span>
+                <div class="flex space-x-2">
+                    <div class="color-option active" style="background-color: #FF6B6B;" data-color="primary"></div>
+                    <div class="color-option" style="background-color: #4ECDC4;" data-color="secondary"></div>
+                    <div class="color-option" style="background-color: #FFE66D;" data-color="tertiary"></div>
+                    <div class="color-option" style="background-color: #1A535C;" data-color="quaternary"></div>
+                </div>
+            </div>
+            <div class="settings-item">
+                <span>弹窗大小</span>
+                <input type="range" min="80" max="120" value="100" class="slider" id="size-slider">
+                <span id="size-value">100%</span>
+            </div>
+            <div class="settings-item">
+                <span>显示图标</span>
+                <label class="switch">
+                    <input type="checkbox" id="icon-toggle" checked>
+                    <span class="slider round"></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 关心语录数组
+        const careMessages = [
+            "多喝热水，保持身体水分充足哦~",
+            "天气转凉了，记得加件衣服呀！",
+            "工作再忙也要记得休息一下哦~",
+            "今天也要保持好心情，微笑一个微笑吧！",
+            "记得按时吃饭，照顾好自己的胃~",
+            "适当运动一下，身体会更健康呢！",
+            "眼睛累了吧？远眺一下放松一下~",
+            "早点休息，保证充足睡眠很重要哦！",
+            "喝杯热茶暖暖身子，会很舒服的~",
+            "记得吃水果，补充维生素对身体好！",
+            "别给自己太大压力，适当放松一下吧~",
+            "天气干燥，记得涂护手霜保护双手~",
+            "今天也要加油哦！你是最棒的！",
+            "累了就停下来歇一歇，没关系的~",
+            "保持微笑，好运会一直伴随着你！",
+            "记得多喝水，促进新陈代谢很重要~",
+            "天气冷了，出门记得戴围巾和手套~",
+            "工作间隙站起来走动一下，活动筋骨~",
+            "保持积极心态，一切都会越来越好的~",
+            "想想你初中的女人缘~",
+            "想想你可爱的表妹~",
+            "想想你还有两个一起跟你玩抽象的朋友~",
+            "晚上泡个热水脚，会睡得更香哦！"
+        ];
+        
+        // 图标数组
+        const icons = [
+            "fa-heart", "fa-coffee", "fa-sun-o", "fa-moon-o", 
+            "fa-star", "fa-smile-o", "fa-tint", "fa-leaf",
+            "fa-umbrella", "fa-snowflake-o", "fa-fire", "fa-gift",
+            "fa-heart-o", "fa-star-o", "fa-thumbs-up", "fa-coffee"
+        ];
+        
+        // 颜色数组
+        const colors = [
+            "bg-primary text-white",
+            "bg-secondary text-white",
+            "bg-tertiary text-quaternary",
+            "bg-quaternary text-white"
+        ];
+        
+        // 全局变量
+        let popupInterval;
+        let popupSpeed = 1000; // 初始弹窗速度，单位毫秒
+        let currentColorIndex = 0; // 默认颜色索引
+        let popupSize = 100; // 默认弹窗大小百分比
+        let showIcons = true; // 默认显示图标
+        let totalPopups = 0;
+        let activePopups = 0;
+        
+        // DOM 元素
+        const speedSlider = document.getElementById('speed-slider');
+        const speedValue = document.getElementById('speed-value');
+        const sizeSlider = document.getElementById('size-slider');
+        const sizeValue = document.getElementById('size-value');
+        const iconToggle = document.getElementById('icon-toggle');
+        const colorOptions = document.querySelectorAll('.color-option');
+        const settingsButton = document.getElementById('settings-button');
+        const settingsMenu = document.getElementById('settings-menu');
+        const resetButton = document.getElementById('reset-button');
+        const totalPopupsElement = document.getElementById('total-popups');
+        const activePopupsElement = document.getElementById('active-popups');
+        
+        // 初始化函数
+        function init() {
+            startPopupInterval();
+            setupEventListeners();
+        }
+        
+        // 开始弹窗定时器
+        function startPopupInterval() {
+            popupInterval = setInterval(createPopup, popupSpeed);
+        }
+        
+        // 停止弹窗定时器
+        function stopPopupInterval() {
+            clearInterval(popupInterval);
+        }
+        
+        // 重启弹窗定时器
+        function restartPopupInterval() {
+            stopPopupInterval();
+            startPopupInterval();
+        }
+        
+        // 创建弹窗
+        function createPopup() {
+            // 创建弹窗元素
+            const popup = document.createElement('div');
+            popup.className = `popup ${colors[currentColorIndex]} popup-shadow popup-transition popup-hover`;
+            
+            // 设置弹窗大小
+            popup.style.transform = `scale(${popupSize / 100})`;
+            
+            // 随机选择语录和图标
+            const message = careMessages[Math.floor(Math.random() * careMessages.length)];
+            const icon = icons[Math.floor(Math.random() * icons.length)];
+            
+            // 设置弹窗内容
+            if (showIcons) {
+                popup.innerHTML = `
+                    <div class="popup-close"><i class="fa fa-times"></i></div>
+                    <div class="popup-content">
+                        <i class="fa ${icon} popup-icon"></i>
+                        ${message}
+                    </div>
+                `;
+            } else {
+                popup.innerHTML = `
+                    <div class="popup-close"><i class="fa fa-times"></i></div>
+                    <div class="popup-content">
+                        ${message}
+                    </div>
+                `;
+            }
+            
+            // 随机设置弹窗位置
+            const posX = Math.random() * (window.innerWidth - 300);
+            const posY = Math.random() * (window.innerHeight - 150);
+            popup.style.left = `${posX}px`;
+            popup.style.top = `${posY}px`;
+            
+            // 添加到页面
+            document.body.appendChild(popup);
+            
+            // 更新统计
+            totalPopups++;
+            activePopups++;
+            updateStats();
+            
+            // 添加点击关闭事件
+            popup.addEventListener('click', function() {
+                // 添加关闭动画
+                popup.style.opacity = '0';
+                popup.style.transform = `scale(${popupSize / 100}) translateY(20px)`;
+                
+                // 动画结束后移除元素
+                setTimeout(() => {
+                    document.body.removeChild(popup);
+                    activePopups--;
+                    updateStats();
+                }, 300);
+            });
+            
+            // 随着时间推移加快弹窗速度
+            if (popupSpeed > 100) {
+                popupSpeed -= 5;
+                restartPopupInterval();
+            }
+        }
+        
+        // 更新统计信息
+        function updateStats() {
+            totalPopupsElement.textContent = totalPopups;
+            activePopupsElement.textContent = activePopups;
+        }
+        
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 速度滑块
+            speedSlider.addEventListener('input', function() {
+                popupSpeed = parseInt(this.value);
+                speedValue.textContent = `${popupSpeed / 1000}秒`;
+                restartPopupInterval();
+            });
+            
+            // 大小滑块
+            sizeSlider.addEventListener('input', function() {
+                popupSize = parseInt(this.value);
+                sizeValue.textContent = `${popupSize}%`;
+            });
+            
+            // 图标开关
+            iconToggle.addEventListener('change', function() {
+                showIcons = this.checked;
+            });
+            
+            // 颜色选项
+            colorOptions.forEach((option, index) => {
+                option.addEventListener('click', function() {
+                    // 移除所有选项的 active 类
+                    colorOptions.forEach(opt => opt.classList.remove('active'));
+                    // 添加当前选项的 active 类
+                    this.classList.add('active');
+                    // 更新颜色索引
+                    currentColorIndex = index;
+                });
+            });
+            
+            // 设置按钮
+            settingsButton.addEventListener('click', function() {
+                settingsMenu.classList.toggle('active');
+            });
+            
+            // 重置按钮
+            resetButton.addEventListener('click', function() {
+                // 停止弹窗
+                stopPopupInterval();
+                
+                // 移除所有弹窗
+                const popups = document.querySelectorAll('.popup');
+                popups.forEach(popup => {
+                    document.body.removeChild(popup);
+                });
+                
+                // 重置变量
+                popupSpeed = 1000;
+                currentColorIndex = 0;
+                popupSize = 100;
+                showIcons = true;
+                totalPopups = 0;
+                activePopups = 0;
+                
+                // 重置滑块和开关
+                speedSlider.value = 1000;
+                speedValue.textContent = '1秒';
+                sizeSlider.value = 100;
+                sizeValue.textContent = '100%';
+                iconToggle.checked = true;
+                
+                // 重置颜色选项
+                colorOptions.forEach(opt => opt.classList.remove('active'));
+                colorOptions[0].classList.add('active');
+                
+                // 更新统计
+                updateStats();
+                
+                // 显示鼓励弹窗
+                setTimeout(() => {
+                    // 创建弹窗元素
+                    const encouragementPopup = document.createElement('div');
+                    encouragementPopup.className = `popup bg-tertiary text-quaternary popup-shadow popup-transition popup-hover`;
+                    
+                    // 设置弹窗大小
+                    encouragementPopup.style.transform = 'scale(1.5)';
+                    
+                    // 设置弹窗内容
+                    encouragementPopup.innerHTML = `
+                        <div class="popup-close"><i class="fa fa-times"></i></div>
+                        <div class="popup-content text-center text-xl font-bold">
+                            <i class="fa fa-star popup-icon"></i>
+                            加油，仁杰！
+                        </div>
+                    `;
+                    
+                    // 设置弹窗位置在屏幕中央
+                    const posX = (window.innerWidth - 200) / 2;
+                    const posY = (window.innerHeight - 100) / 2;
+                    encouragementPopup.style.left = `${posX}px`;
+                    encouragementPopup.style.top = `${posY}px`;
+                    
+                    // 添加到页面
+                    document.body.appendChild(encouragementPopup);
+                    
+                    // 添加点击关闭事件
+                    encouragementPopup.addEventListener('click', function() {
+                        // 添加关闭动画
+                        encouragementPopup.style.opacity = '0';
+                        encouragementPopup.style.transform = 'scale(1.5) translateY(20px)';
+                        
+                        // 动画结束后移除元素
+                        setTimeout(() => {
+                            document.body.removeChild(encouragementPopup);
+                        }, 300);
+                    });
+                }, 500);
+                
+                // 重启弹窗
+                startPopupInterval();
+            });
+            
+            // 点击其他地方关闭设置菜单
+            document.addEventListener('click', function(event) {
+                if (!settingsPanel.contains(event.target)) {
+                    settingsMenu.classList.remove('active');
+                }
+            });
+        }
+        
+        // 页面加载完成后初始化
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
